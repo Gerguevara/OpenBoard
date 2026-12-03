@@ -37,12 +37,13 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SessionUser> {
     const { user, token } = await this.authService.loginDevUser(dto.email);
+    const maxAgeMs = this.authService.getSessionMaxAgeMs();
     res.cookie(this.authService.getCookieName(), token, {
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: maxAgeMs,
     });
     return user;
   }

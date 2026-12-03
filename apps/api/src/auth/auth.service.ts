@@ -22,6 +22,9 @@ interface SessionPayload {
 
 @Injectable()
 export class AuthService {
+  private static readonly DEFAULT_TTL_SECONDS = 7 * 24 * 60 * 60;
+  private static readonly MAX_CLOCK_SKEW_MS = 60 * 1000;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<EnvConfig, true>,
@@ -33,6 +36,13 @@ export class AuthService {
 
   getCookieName(): string {
     return this.config.get('AUTH_COOKIE_NAME', { infer: true });
+  }
+
+  getSessionMaxAgeMs(): number {
+    const ttlSeconds =
+      this.config.get('AUTH_SESSION_TTL_SECONDS', { infer: true }) ??
+      AuthService.DEFAULT_TTL_SECONDS;
+    return ttlSeconds * 1000;
   }
 
   private assertDevMode(): void {
@@ -142,14 +152,26 @@ export class AuthService {
       !('userId' in parsed) ||
       typeof (parsed as { userId: unknown }).userId !== 'string' ||
       !('issuedAt' in parsed) ||
-      typeof (parsed as { issuedAt: unknown }).issuedAt !== 'number'
+      typeof (parsed as { issuedAt: unknown }).issuedAt !== 'number' ||
+      !Number.isFinite((parsed as { issuedAt: number }).issuedAt)
     ) {
       throw new UnauthorizedException('Invalid session payload');
     }
 
+    const issuedAt = (parsed as { issuedAt: number }).issuedAt;
+    const ageMs = Date.now() - issuedAt;
+
+    if (ageMs < -AuthService.MAX_CLOCK_SKEW_MS) {
+      throw new UnauthorizedException('Invalid session timestamp');
+    }
+
+    if (ageMs > this.getSessionMaxAgeMs()) {
+      throw new UnauthorizedException('Session expired');
+    }
+
     return {
       userId: (parsed as { userId: string }).userId,
-      issuedAt: (parsed as { issuedAt: number }).issuedAt,
+      issuedAt,
     };
   }
 

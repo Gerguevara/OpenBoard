@@ -10,6 +10,11 @@ export const envSchema = z.object({
   AUTH_COOKIE_SECRET: z
     .string()
     .min(16, 'AUTH_COOKIE_SECRET must be at least 16 characters'),
+  AUTH_SESSION_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 60 * 24 * 7),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
   S3_ENDPOINT: z.string().url().optional(),

@@ -1,117 +1,121 @@
 import { PrismaClient } from '@prisma/client';
 import { initialRank, rankBetween } from '@openboard/shared';
 
-const prisma = new PrismaClient();
-
-async function main(): Promise<void> {
-  const alice = await prisma.user.upsert({
-    where: { email: 'alice@openboard.local' },
-    update: {},
-    create: {
-      email: 'alice@openboard.local',
-      name: 'Alice Admin',
-      externalSub: 'dev-alice',
-    },
-  });
-
-  const bob = await prisma.user.upsert({
-    where: { email: 'bob@openboard.local' },
-    update: {},
-    create: {
-      email: 'bob@openboard.local',
-      name: 'Bob Developer',
-      externalSub: 'dev-bob',
-    },
-  });
-
-  const carol = await prisma.user.upsert({
-    where: { email: 'carol@openboard.local' },
-    update: {},
-    create: {
-      email: 'carol@openboard.local',
-      name: 'Carol Viewer',
-      externalSub: 'dev-carol',
-    },
-  });
-
-  const org = await prisma.organization.upsert({
-    where: { slug: 'openboard-demo' },
-    update: {},
-    create: {
-      slug: 'openboard-demo',
-      name: 'OpenBoard Demo Org',
-      allowedDomains: ['openboard.local'],
-    },
-  });
-
-  await prisma.orgMembership.upsert({
-    where: { orgId_userId: { orgId: org.id, userId: alice.id } },
-    update: {},
-    create: { orgId: org.id, userId: alice.id, role: 'OWNER' },
-  });
-
-  await prisma.orgMembership.upsert({
-    where: { orgId_userId: { orgId: org.id, userId: bob.id } },
-    update: {},
-    create: { orgId: org.id, userId: bob.id, role: 'MEMBER' },
-  });
-
-  await prisma.orgMembership.upsert({
-    where: { orgId_userId: { orgId: org.id, userId: carol.id } },
-    update: {},
-    create: { orgId: org.id, userId: carol.id, role: 'GUEST' },
-  });
-
-  const project = await prisma.project.upsert({
-    where: { orgId_key: { orgId: org.id, key: 'OB' } },
-    update: {},
-    create: {
-      orgId: org.id,
-      key: 'OB',
-      name: 'OpenBoard Core',
-      description: 'Proyecto demo con Scrum y jerarquía Epic → Feature → Story → Subtask',
-      methodology: 'SCRUM',
-      leadId: alice.id,
-      issueCounter: 4,
-    },
-  });
-
-  const defaultStatuses = [
-    { name: 'To Do', category: 'TODO' as const, position: 0 },
-    { name: 'In Progress', category: 'IN_PROGRESS' as const, position: 1 },
-    { name: 'In Review', category: 'IN_PROGRESS' as const, position: 2 },
-    { name: 'Done', category: 'DONE' as const, position: 3 },
-  ];
-
-  for (const status of defaultStatuses) {
-    await prisma.workflowStatus.upsert({
-      where: { projectId_name: { projectId: project.id, name: status.name } },
+export async function seedDatabase(prisma: PrismaClient): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const alice = await tx.user.upsert({
+      where: { email: 'alice@openboard.local' },
       update: {},
       create: {
-        projectId: project.id,
-        name: status.name,
-        category: status.category,
-        position: status.position,
+        email: 'alice@openboard.local',
+        name: 'Alice Admin',
+        externalSub: 'dev-alice',
       },
     });
-  }
 
-  const todoStatus = await prisma.workflowStatus.findUniqueOrThrow({
-    where: { projectId_name: { projectId: project.id, name: 'To Do' } },
-  });
+    const bob = await tx.user.upsert({
+      where: { email: 'bob@openboard.local' },
+      update: {},
+      create: {
+        email: 'bob@openboard.local',
+        name: 'Bob Developer',
+        externalSub: 'dev-bob',
+      },
+    });
 
-  const existingEpic = await prisma.issue.findUnique({
-    where: { projectId_number: { projectId: project.id, number: 1 } },
-  });
+    const carol = await tx.user.upsert({
+      where: { email: 'carol@openboard.local' },
+      update: {},
+      create: {
+        email: 'carol@openboard.local',
+        name: 'Carol Viewer',
+        externalSub: 'dev-carol',
+      },
+    });
 
-  if (!existingEpic) {
+    const org = await tx.organization.upsert({
+      where: { slug: 'openboard-demo' },
+      update: {},
+      create: {
+        slug: 'openboard-demo',
+        name: 'OpenBoard Demo Org',
+        allowedDomains: ['openboard.local'],
+      },
+    });
+
+    await tx.orgMembership.upsert({
+      where: { orgId_userId: { orgId: org.id, userId: alice.id } },
+      update: {},
+      create: { orgId: org.id, userId: alice.id, role: 'OWNER' },
+    });
+
+    await tx.orgMembership.upsert({
+      where: { orgId_userId: { orgId: org.id, userId: bob.id } },
+      update: {},
+      create: { orgId: org.id, userId: bob.id, role: 'MEMBER' },
+    });
+
+    await tx.orgMembership.upsert({
+      where: { orgId_userId: { orgId: org.id, userId: carol.id } },
+      update: {},
+      create: { orgId: org.id, userId: carol.id, role: 'GUEST' },
+    });
+
+    const project = await tx.project.upsert({
+      where: { orgId_key: { orgId: org.id, key: 'OB' } },
+      update: {},
+      create: {
+        orgId: org.id,
+        key: 'OB',
+        name: 'OpenBoard Core',
+        description:
+          'Proyecto demo con Scrum y jerarquía Epic → Feature → Story → Subtask',
+        methodology: 'SCRUM',
+        leadId: alice.id,
+        issueCounter: 4,
+      },
+    });
+
+    if (project.issueCounter < 4) {
+      await tx.project.update({
+        where: { id: project.id },
+        data: { issueCounter: 4 },
+      });
+    }
+
+    const defaultStatuses = [
+      { name: 'To Do', category: 'TODO' as const, position: 0 },
+      { name: 'In Progress', category: 'IN_PROGRESS' as const, position: 1 },
+      { name: 'In Review', category: 'IN_PROGRESS' as const, position: 2 },
+      { name: 'Done', category: 'DONE' as const, position: 3 },
+    ];
+
+    for (const status of defaultStatuses) {
+      await tx.workflowStatus.upsert({
+        where: { projectId_name: { projectId: project.id, name: status.name } },
+        update: {},
+        create: {
+          projectId: project.id,
+          name: status.name,
+          category: status.category,
+          position: status.position,
+        },
+      });
+    }
+
+    const todoStatus = await tx.workflowStatus.findUniqueOrThrow({
+      where: { projectId_name: { projectId: project.id, name: 'To Do' } },
+    });
+
     const rank1 = initialRank();
     const rank2 = rankBetween(rank1, null);
     const rank3 = rankBetween(rank2, null);
     const rank4 = rankBetween(rank3, null);
 
-    const epic = await prisma.issue.create({
-      data: {
+    const epic = await tx.issue.upsert({
+      where: { projectId_number: { projectId: project.id, number: 1 } },
+      update: {},
+      create: {
         projectId: project.id,
         number: 1,
         type: 'EPIC',
@@ -124,8 +128,10 @@ async function main(): Promise<void> {
       },
     });
 
-    const feature = await prisma.issue.create({
-      data: {
+    const feature = await tx.issue.upsert({
+      where: { projectId_number: { projectId: project.id, number: 2 } },
+      update: { parentId: epic.id },
+      create: {
         projectId: project.id,
         number: 2,
         type: 'FEATURE',
@@ -139,8 +145,10 @@ async function main(): Promise<void> {
       },
     });
 
-    const story = await prisma.issue.create({
-      data: {
+    const story = await tx.issue.upsert({
+      where: { projectId_number: { projectId: project.id, number: 3 } },
+      update: { parentId: feature.id },
+      create: {
         projectId: project.id,
         number: 3,
         type: 'STORY',
@@ -155,8 +163,10 @@ async function main(): Promise<void> {
       },
     });
 
-    await prisma.issue.create({
-      data: {
+    await tx.issue.upsert({
+      where: { projectId_number: { projectId: project.id, number: 4 } },
+      update: { parentId: story.id },
+      create: {
         projectId: project.id,
         number: 4,
         type: 'SUBTASK',
@@ -169,16 +179,25 @@ async function main(): Promise<void> {
         rank: rank4,
       },
     });
-  }
+  });
 
-  console.info('Seed completed: 3 users, 1 org (openboard-demo), 1 project (OB), 4 sample issues.');
+  console.info(
+    'Seed completed: 3 users, 1 org (openboard-demo), 1 project (OB), 4 sample issues.',
+  );
 }
 
-main()
-  .catch((error: unknown) => {
+async function main(): Promise<void> {
+  const prisma = new PrismaClient();
+  try {
+    await seedDatabase(prisma);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+if (require.main === module) {
+  main().catch((error: unknown) => {
     console.error('Seed failed:', error);
     process.exitCode = 1;
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
   });
+}
