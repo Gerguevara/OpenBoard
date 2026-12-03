@@ -31,37 +31,57 @@ services:
       timeout: 3s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    container_name: openboard-minio
+  s3-volume-init:
+    image: alpine:3.21
+    container_name: openboard-s3-volume-init
+    volumes:
+      - openboard_s3_data:/data
+    command: >
+      sh -c "chown -R 10001:10001 /data && exit 0"
+    restart: "no"
+
+  s3:
+    image: rustfs/rustfs:latest
+    container_name: openboard-s3
     restart: unless-stopped
-    command: server /data --console-address ":9001"
+    depends_on:
+      s3-volume-init:
+        condition: service_completed_successfully
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-openboard_minio}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-openboard_minio_secret}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-openboard_minio}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-openboard_minio_secret}
     ports:
       - "${MINIO_API_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
-      - openboard_minio_data:/data
+      - openboard_s3_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 12
 
-  minio-init:
-    image: minio/mc:latest
-    container_name: openboard-minio-init
+  s3-init:
+    image: amazon/aws-cli:latest
+    container_name: openboard-s3-init
     depends_on:
-      minio:
+      s3:
         condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-openboard_minio}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-openboard_minio_secret}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 ${S3_ACCESS_KEY_ID:-openboard_minio} ${S3_SECRET_ACCESS_KEY:-openboard_minio_secret};
-      mc mb --ignore-existing local/${S3_BUCKET:-openboard-attachments};
-      exit 0;
+      aws --endpoint-url http://s3:9000 s3api head-bucket --bucket ${S3_BUCKET:-openboard-attachments} 2>/dev/null
+      || aws --endpoint-url http://s3:9000 s3api create-bucket --bucket ${S3_BUCKET:-openboard-attachments};
+      echo 'Bucket ${S3_BUCKET:-openboard-attachments} ready';
       "
+    restart: "no"
 
   mailpit:
     image: axllent/mailpit:latest
@@ -74,4 +94,4 @@ services:
 volumes:
   openboard_pg_data:
   openboard_redis_data:
-  openboard_minio_data:
+  openboard_s3_data:

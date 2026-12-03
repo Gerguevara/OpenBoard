@@ -30,7 +30,7 @@ npm run dev
 - **Web (Next.js):** http://localhost:3000
 - **API (NestJS):** http://localhost:4000/api/v1/health
 - **Swagger:** http://localhost:4000/api/docs
-- **MinIO Console:** http://localhost:9001 (`openboard_minio` / `openboard_minio_secret`)
+- **S3 Console (RustFS):** http://localhost:9001 (`openboard_minio` / `openboard_minio_secret`)
 - **Mailpit UI:** http://localhost:8025
 
 ## Comandos principales
