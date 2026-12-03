@@ -50,3 +50,57 @@ export interface ProblemDetails {
 export type ActionResult<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly error: string; readonly status?: number };
+
+export interface OrganizationSummary {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly allowedDomains: readonly string[];
+  readonly role: OrgRole;
+  readonly memberCount: number;
+  readonly projectCount: number;
+  readonly createdAt: string;
+}
+
+export interface CreateOrganizationPayload {
+  readonly name: string;
+  readonly slug?: string;
+  readonly allowedDomains?: readonly string[];
+}
+
+export interface UpdateOrganizationPayload {
+  readonly name?: string;
+  readonly allowedDomains?: readonly string[];
+}
+
+export interface OrgMemberRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly email: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+  readonly role: OrgRole;
+  readonly joinedAt: string;
+}
+
+export interface UpdateOrgMemberRolePayload {
+  readonly role: OrgRole;
+}
+
+export interface InvitationSummary {
+  readonly id: string;
+  readonly orgId: string;
+  readonly orgSlug: string;
+  readonly orgName: string;
+  readonly email: string;
+  readonly role: OrgRole;
+  readonly token: string;
+  readonly expiresAt: string;
+  readonly acceptedAt: string | null;
+  readonly createdAt: string;
+}
+
+export interface CreateInvitationPayload {
+  readonly email: string;
+  readonly role: OrgRole;
+}

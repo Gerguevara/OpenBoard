@@ -32,8 +32,9 @@ Construir **OpenBoard**, un clon de Jira con:
 | **Calidad / Tipado** | **Cero `any` en todo el monorepo**: TypeScript `strict: true`, `noImplicitAny: true`, `noUncheckedIndexedAccess: true`, `useUnknownInCatchVariables: true` y regla ESLint `@typescript-eslint/no-explicit-any: "error"` |
 
 ### Estado actual del proyecto
-- **Fase 1 (Scaffolding + Infra local + Auth simulada base): COMPLETADA y verificada** (`npm run db:generate`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test` — 10/10 tests, `docker compose config`).
-- **Siguiente paso:** **Fase 2** (Organizaciones, membresías, guards globales de sesión/permisos y creación/gestión de proyectos).
+- **Fase 1 (Scaffolding + Infra local + Auth simulada base): COMPLETADA y verificada**
+- **Fase 2 (Auth Guards, Organizaciones, Membresías, Invitaciones y Workspace Shell): COMPLETADA y verificada**
+- **Siguiente paso:** **Fase 3** (Proyectos Kanban/Scrum, estados, CRUD de Issues con jerarquía, keys secuenciales e historial transaccional `IssueHistory`).
 
 ---
 
@@ -268,7 +269,7 @@ GET    /sprints/:id/reports/burndown               GET /projects/:id/reports/vel
 | Fase | Estado | Alcance |
 |---|---|---|
 | **F1** Scaffolding + Infra local | **Completada** | Monorepo, NestJS + Prisma + Seed, Next.js + Server Actions, Docker Compose, `.env`/`.env.example`, Health check, Auth simulada base, ESLint 0 `any`, CI |
-| **F2** Auth Guards & Orgs | Pendiente | `SessionGuard`, `@CurrentUser()`, `OrgScopeGuard`, políticas de permisos por rol, CRUD de organizaciones, miembros e invitaciones, selector de org en Next.js |
+| **F2** Auth Guards & Orgs | **Completada** | `SessionGuard`, `@CurrentUser()`, `OrgScopeGuard`, `@RequireOrgRole()`, políticas de permisos por rol, CRUD de organizaciones, miembros e invitaciones (`/invite/[token]`), selector de org en Next.js |
 | **F3** Proyectos, Issues e Historial | Pendiente | CRUD de proyectos (Kanban/Scrum), estados, CRUD de issues con validación de jerarquía, keys secuenciales (`OB-123`), links, watchers, **historial transaccional (`IssueHistory`)** y vista detallada |
 | **F4** Kanban & Scrum | Pendiente | Board Kanban con drag & drop (`dnd-kit`), WIP limits, swimlanes, backlog priorizado (LexoRank), sprints (crear, iniciar, completar) |
 | **F5** Comentarios, S3 & Pages | Pendiente | Comentarios con `@menciones`, subida/descarga S3/MinIO con presigned URLs, wiki de Pages con versionado y vínculo N:M a issues |

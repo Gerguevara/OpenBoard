@@ -5,18 +5,16 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import type { DevUsersResponse, SessionUser } from '@openboard/shared';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthService } from './auth.service';
 import { DevLoginDto } from './dto/dev-login.dto';
-
-interface RequestWithCookies extends Request {
-  cookies: Record<string, string | undefined>;
-}
+import { SessionGuard } from './guards/session.guard';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -56,9 +54,9 @@ export class AuthController {
   }
 
   @Get('me')
+  @UseGuards(SessionGuard)
   @ApiOkResponse({ description: 'Return the current authenticated user' })
-  me(@Req() req: RequestWithCookies): Promise<SessionUser> {
-    const token = req.cookies[this.authService.getCookieName()];
-    return this.authService.getSessionUserFromToken(token);
+  me(@CurrentUser() user: SessionUser): SessionUser {
+    return user;
   }
 }
