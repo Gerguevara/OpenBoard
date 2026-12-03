@@ -11,6 +11,7 @@ out/
 .turbo/
 *.tsbuildinfo
 next-env.d.ts
+apps/api/src/generated/
 
 # Environment
 .env

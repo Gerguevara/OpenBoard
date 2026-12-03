@@ -1,5 +1,8 @@
-import { PrismaClient } from '@prisma/client';
+import fs from 'node:fs';
+import path from 'node:path';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { initialRank, rankBetween } from '@openboard/shared';
+import { PrismaClient } from '../src/generated/prisma/client';
 
 export async function seedDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.$transaction(async (tx) => {
@@ -187,7 +190,21 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const prisma = new PrismaClient();
+  for (const candidate of [
+    path.resolve(__dirname, '../.env'),
+    path.resolve(__dirname, '../../../.env'),
+  ]) {
+    if (fs.existsSync(candidate)) {
+      process.loadEnvFile(candidate);
+    }
+  }
+
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('DATABASE_URL is required to run db:seed');
+  }
+  const adapter = new PrismaPg({ connectionString });
+  const prisma = new PrismaClient({ adapter });
   try {
     await seedDatabase(prisma);
   } finally {
