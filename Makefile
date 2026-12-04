@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help dev front back infra infra-down infra-logs infra-ps \
+.PHONY: help dev front back logs infra infra-down infra-logs infra-ps \
 	shared-build install bootstrap \
 	db-generate db-migrate db-migrate-deploy db-migrate-status db-migrate-reset db-push db-seed db-studio \
 	lint typecheck test build check
@@ -43,6 +43,8 @@ infra: ## Inicia SOLO la infraestructura local con Docker Compose (Postgres, Red
 
 infra-down: ## Detiene los contenedores de infraestructura local
 	docker compose down
+
+logs: infra-logs ## Muestra logs en vivo de la infraestructura Docker (alias de infra-logs)
 
 infra-logs: ## Muestra logs en vivo de la infraestructura Docker
 	docker compose logs -f
