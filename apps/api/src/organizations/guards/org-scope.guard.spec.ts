@@ -2,6 +2,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -107,6 +108,55 @@ describe('OrgScopeGuard', () => {
         id: 'u-2',
         email: 'bob@openboard.local',
         name: 'Bob',
+        avatarUrl: null,
+        memberships: [],
+      },
+    };
+
+    const guard = new OrgScopeGuard(prismaMock, reflectorMock);
+    await expect(guard.canActivate(createContext(req))).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('throws UnauthorizedException when currentUser is missing', async () => {
+    const prismaMock = {} as unknown as PrismaService;
+    const reflectorMock = {
+      getAllAndOverride: vi.fn().mockReturnValue(undefined),
+    } as unknown as Reflector;
+
+    const req: Partial<AuthenticatedRequest> = {
+      params: { orgSlug: 'acme' },
+    };
+
+    const guard = new OrgScopeGuard(prismaMock, reflectorMock);
+    await expect(guard.canActivate(createContext(req))).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it('throws ForbiddenException when user is not a member of the organization', async () => {
+    const prismaMock = {
+      organization: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ id: 'org-1', slug: 'acme', name: 'Acme' }),
+      },
+      orgMembership: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+    } as unknown as PrismaService;
+
+    const reflectorMock = {
+      getAllAndOverride: vi.fn().mockReturnValue(undefined),
+    } as unknown as Reflector;
+
+    const req: Partial<AuthenticatedRequest> = {
+      params: { orgSlug: 'acme' },
+      currentUser: {
+        id: 'u-3',
+        email: 'carol@openboard.local',
+        name: 'Carol',
         avatarUrl: null,
         memberships: [],
       },

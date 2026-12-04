@@ -40,6 +40,15 @@ function normalizeDomains(domains: readonly string[] | undefined): string[] {
   return Array.from(new Set(normalized));
 }
 
+function isPrismaUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code: unknown }).code === 'P2002'
+  );
+}
+
 @Injectable()
 export class OrganizationsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -92,25 +101,42 @@ export class OrganizationsService {
 
     const allowedDomains = normalizeDomains(dto.allowedDomains);
 
-    const created = await this.prisma.$transaction(async (tx) => {
-      const org = await tx.organization.create({
-        data: {
-          name: dto.name.trim(),
-          slug,
-          allowedDomains,
-        },
-      });
+    let created: {
+      id: string;
+      slug: string;
+      name: string;
+      allowedDomains: string[];
+      createdAt: Date;
+    };
 
-      await tx.orgMembership.create({
-        data: {
-          orgId: org.id,
-          userId,
-          role: 'OWNER',
-        },
-      });
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const org = await tx.organization.create({
+          data: {
+            name: dto.name.trim(),
+            slug,
+            allowedDomains,
+          },
+        });
 
-      return org;
-    });
+        await tx.orgMembership.create({
+          data: {
+            orgId: org.id,
+            userId,
+            role: 'OWNER',
+          },
+        });
+
+        return org;
+      });
+    } catch (error) {
+      if (isPrismaUniqueConstraintError(error)) {
+        throw new ConflictException(
+          `Organization slug "${slug}" is already taken`,
+        );
+      }
+      throw error;
+    }
 
     return {
       id: created.id,
@@ -224,49 +250,51 @@ export class OrganizationsService {
       );
     }
 
-    const targetMembership = await this.prisma.orgMembership.findUnique({
-      where: {
-        orgId_userId: {
-          orgId: orgContext.orgId,
-          userId: targetUserId,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const targetMembership = await tx.orgMembership.findUnique({
+        where: {
+          orgId_userId: {
+            orgId: orgContext.orgId,
+            userId: targetUserId,
+          },
         },
-      },
-      include: {
-        user: {
-          select: { id: true, email: true, name: true, avatarUrl: true },
+        include: {
+          user: {
+            select: { id: true, email: true, name: true, avatarUrl: true },
+          },
         },
-      },
-    });
-
-    if (!targetMembership) {
-      throw new NotFoundException('Organization member not found');
-    }
-
-    if (!canManageTargetMember(orgContext.role, targetMembership.role)) {
-      throw new ForbiddenException(
-        `Role "${orgContext.role}" cannot modify a member with role "${targetMembership.role}"`,
-      );
-    }
-
-    if (targetMembership.role === 'OWNER' && newRole !== 'OWNER') {
-      const ownerCount = await this.prisma.orgMembership.count({
-        where: { orgId: orgContext.orgId, role: 'OWNER' },
       });
-      if (ownerCount <= 1) {
-        throw new BadRequestException(
-          'Cannot demote the last OWNER of an organization',
+
+      if (!targetMembership) {
+        throw new NotFoundException('Organization member not found');
+      }
+
+      if (!canManageTargetMember(orgContext.role, targetMembership.role)) {
+        throw new ForbiddenException(
+          `Role "${orgContext.role}" cannot modify a member with role "${targetMembership.role}"`,
         );
       }
-    }
 
-    const updated = await this.prisma.orgMembership.update({
-      where: { id: targetMembership.id },
-      data: { role: newRole },
-      include: {
-        user: {
-          select: { id: true, email: true, name: true, avatarUrl: true },
+      if (targetMembership.role === 'OWNER' && newRole !== 'OWNER') {
+        const ownerCount = await tx.orgMembership.count({
+          where: { orgId: orgContext.orgId, role: 'OWNER' },
+        });
+        if (ownerCount <= 1) {
+          throw new BadRequestException(
+            'Cannot demote the last OWNER of an organization',
+          );
+        }
+      }
+
+      return tx.orgMembership.update({
+        where: { id: targetMembership.id },
+        data: { role: newRole },
+        include: {
+          user: {
+            select: { id: true, email: true, name: true, avatarUrl: true },
+          },
         },
-      },
+      });
     });
 
     return {
@@ -284,38 +312,40 @@ export class OrganizationsService {
     orgContext: OrgContext,
     targetUserId: string,
   ): Promise<{ removed: true }> {
-    const targetMembership = await this.prisma.orgMembership.findUnique({
-      where: {
-        orgId_userId: {
-          orgId: orgContext.orgId,
-          userId: targetUserId,
+    await this.prisma.$transaction(async (tx) => {
+      const targetMembership = await tx.orgMembership.findUnique({
+        where: {
+          orgId_userId: {
+            orgId: orgContext.orgId,
+            userId: targetUserId,
+          },
         },
-      },
-    });
-
-    if (!targetMembership) {
-      throw new NotFoundException('Organization member not found');
-    }
-
-    if (!canManageTargetMember(orgContext.role, targetMembership.role)) {
-      throw new ForbiddenException(
-        `Role "${orgContext.role}" cannot remove a member with role "${targetMembership.role}"`,
-      );
-    }
-
-    if (targetMembership.role === 'OWNER') {
-      const ownerCount = await this.prisma.orgMembership.count({
-        where: { orgId: orgContext.orgId, role: 'OWNER' },
       });
-      if (ownerCount <= 1) {
-        throw new BadRequestException(
-          'Cannot remove the last OWNER of an organization',
+
+      if (!targetMembership) {
+        throw new NotFoundException('Organization member not found');
+      }
+
+      if (!canManageTargetMember(orgContext.role, targetMembership.role)) {
+        throw new ForbiddenException(
+          `Role "${orgContext.role}" cannot remove a member with role "${targetMembership.role}"`,
         );
       }
-    }
 
-    await this.prisma.orgMembership.delete({
-      where: { id: targetMembership.id },
+      if (targetMembership.role === 'OWNER') {
+        const ownerCount = await tx.orgMembership.count({
+          where: { orgId: orgContext.orgId, role: 'OWNER' },
+        });
+        if (ownerCount <= 1) {
+          throw new BadRequestException(
+            'Cannot remove the last OWNER of an organization',
+          );
+        }
+      }
+
+      await tx.orgMembership.delete({
+        where: { id: targetMembership.id },
+      });
     });
 
     return { removed: true };
@@ -356,6 +386,22 @@ export class OrganizationsService {
     if (existingMember) {
       throw new ConflictException(
         `User "${email}" is already a member of this organization`,
+      );
+    }
+
+    const existingInvitation = await this.prisma.invitation.findFirst({
+      where: {
+        orgId: orgContext.orgId,
+        email,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+
+    if (existingInvitation) {
+      throw new ConflictException(
+        `A pending invitation already exists for "${email}"`,
       );
     }
 
@@ -418,11 +464,7 @@ export class OrganizationsService {
       where: { token },
       include: {
         org: {
-          include: {
-            _count: {
-              select: { memberships: true, projects: true },
-            },
-          },
+          select: { id: true, slug: true, name: true },
         },
       },
     });
@@ -446,6 +488,18 @@ export class OrganizationsService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.invitation.updateMany({
+        where: {
+          id: invitation.id,
+          acceptedAt: null,
+        },
+        data: { acceptedAt: new Date() },
+      });
+
+      if (claimed.count === 0) {
+        throw new ConflictException('Invitation has already been accepted');
+      }
+
       await tx.orgMembership.upsert({
         where: {
           orgId_userId: {
@@ -459,11 +513,6 @@ export class OrganizationsService {
           userId: currentUser.id,
           role: invitation.role,
         },
-      });
-
-      await tx.invitation.update({
-        where: { id: invitation.id },
-        data: { acceptedAt: new Date() },
       });
     });
 

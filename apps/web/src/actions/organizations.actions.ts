@@ -54,8 +54,8 @@ export async function updateOrganizationAction(
     };
   }
 
-  revalidatePath(`/${orgSlug}`);
-  revalidatePath(`/${orgSlug}/settings`);
+  revalidatePath('/');
+  revalidatePath(`/${orgSlug}`, 'layout');
   return { ok: true, data: res.data };
 }
 

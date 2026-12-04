@@ -57,11 +57,19 @@ export function OrgMembersManager({
     });
   };
 
-  const handleRemove = (userId: string) => {
+  const handleRemove = (member: OrgMemberRecord) => {
+    if (
+      !window.confirm(
+        `¿Seguro que deseas eliminar a ${member.name} (${member.email}) de la organización?`,
+      )
+    ) {
+      return;
+    }
+
     setError(null);
     setFeedback(null);
     startTransition(async () => {
-      const result = await removeOrgMemberAction(orgSlug, userId);
+      const result = await removeOrgMemberAction(orgSlug, member.userId);
       if (!result.ok) {
         setError(result.error);
       } else {
@@ -90,11 +98,19 @@ export function OrgMembersManager({
     });
   };
 
-  const handleRevoke = (invitationId: string) => {
+  const handleRevoke = (invitation: InvitationSummary) => {
+    if (
+      !window.confirm(
+        `¿Seguro que deseas revocar la invitación para ${invitation.email}?`,
+      )
+    ) {
+      return;
+    }
+
     setError(null);
     setFeedback(null);
     startTransition(async () => {
-      const result = await revokeInvitationAction(orgSlug, invitationId);
+      const result = await revokeInvitationAction(orgSlug, invitation.id);
       if (!result.ok) {
         setError(result.error);
       } else {
@@ -104,9 +120,14 @@ export function OrgMembersManager({
   };
 
   const copyInviteLink = async (token: string) => {
+    setError(null);
     const url = `${window.location.origin}/invite/${token}`;
-    await navigator.clipboard.writeText(url);
-    setFeedback(`Enlace copiado: ${url}`);
+    try {
+      await navigator.clipboard.writeText(url);
+      setFeedback(`Enlace copiado: ${url}`);
+    } catch {
+      setError(`No se pudo copiar al portapapeles. Copia este enlace: ${url}`);
+    }
   };
 
   return (
@@ -179,7 +200,7 @@ export function OrgMembersManager({
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => handleRemove(member.userId)}
+                      onClick={() => handleRemove(member)}
                       title="Eliminar miembro"
                       className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
                     >
@@ -269,7 +290,7 @@ export function OrgMembersManager({
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => handleRevoke(inv.id)}
+                      onClick={() => handleRevoke(inv)}
                       className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
                       title="Revocar invitación"
                     >

@@ -17,6 +17,7 @@ vi.mock('@/lib/api.server', () => ({
 import {
   acceptInvitationAction,
   createOrganizationAction,
+  updateOrganizationAction,
 } from './organizations.actions';
 
 const sampleOrg: OrganizationSummary = {
@@ -82,5 +83,21 @@ describe('organizations.actions', () => {
       expect(result.status).toBe(409);
       expect(result.error).toContain('already taken');
     }
+  });
+
+  it('updates an organization and revalidates root and org layout', async () => {
+    serverApiFetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { ...sampleOrg, name: 'Acme Updated' },
+      setCookieHeaders: [],
+    });
+
+    const result = await updateOrganizationAction('acme-labs', {
+      name: 'Acme Updated',
+    });
+    expect(result.ok).toBe(true);
+    expect(revalidatePathMock).toHaveBeenCalledWith('/');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/acme-labs', 'layout');
   });
 });
