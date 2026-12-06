@@ -34,7 +34,9 @@ Construir **OpenBoard**, un clon de Jira con:
 ### Estado actual del proyecto
 - **Fase 1 (Scaffolding + Infra local + Auth simulada base): COMPLETADA y verificada**
 - **Fase 2 (Auth Guards, Organizaciones, Membresías, Invitaciones y Workspace Shell): COMPLETADA y verificada**
-- **Siguiente paso:** **Fase 3** (Proyectos Kanban/Scrum, estados, CRUD de Issues con jerarquía, keys secuenciales e historial transaccional `IssueHistory`).
+- **Fase 3 (Proyectos Kanban/Scrum, Estados, CRUD de Issues con jerarquía, keys secuenciales, links, watchers e `IssueHistory`): COMPLETADA y verificada**
+- **Fase 4 (Board Kanban/Scrum con drag & drop, WIP limits, swimlanes, Backlog LexoRank y ciclo de vida de Sprints): COMPLETADA y verificada**
+- **Siguiente paso:** **Fase 5** (Comentarios con `@menciones`, Attachments S3/MinIO con presigned URLs y Documentación Pages con versionado).
 
 ---
 
@@ -270,8 +272,8 @@ GET    /sprints/:id/reports/burndown               GET /projects/:id/reports/vel
 |---|---|---|
 | **F1** Scaffolding + Infra local | **Completada** | Monorepo, NestJS + Prisma + Seed, Next.js + Server Actions, Docker Compose, `.env`/`.env.example`, Health check, Auth simulada base, ESLint 0 `any`, CI |
 | **F2** Auth Guards & Orgs | **Completada** | `SessionGuard`, `@CurrentUser()`, `OrgScopeGuard`, `@RequireOrgRole()`, políticas de permisos por rol, CRUD de organizaciones, miembros e invitaciones (`/invite/[token]`), selector de org en Next.js |
-| **F3** Proyectos, Issues e Historial | Pendiente | CRUD de proyectos (Kanban/Scrum), estados, CRUD de issues con validación de jerarquía, keys secuenciales (`OB-123`), links, watchers, **historial transaccional (`IssueHistory`)** y vista detallada |
-| **F4** Kanban & Scrum | Pendiente | Board Kanban con drag & drop (`dnd-kit`), WIP limits, swimlanes, backlog priorizado (LexoRank), sprints (crear, iniciar, completar) |
+| **F3** Proyectos, Issues e Historial | **Completada** | CRUD de proyectos (Kanban/Scrum), estados, CRUD de issues con validación de jerarquía, keys secuenciales (`OB-123`), links, watchers, **historial transaccional (`IssueHistory`)** y vista detallada |
+| **F4** Kanban & Scrum | **Completada** | Board Kanban/Scrum con drag & drop, WIP limits, swimlanes, backlog priorizado (LexoRank), sprints (crear, iniciar, completar) |
 | **F5** Comentarios, S3 & Pages | Pendiente | Comentarios con `@menciones`, subida/descarga S3/MinIO con presigned URLs, wiki de Pages con versionado y vínculo N:M a issues |
 | **F6** Tiempo real, Notificaciones, JQL & Reportes | Pendiente | Socket.IO + Redis adapter, BullMQ + notificaciones in-app y email (Mailpit/SES), parser JQL-lite + filtros guardados, reportes Burndown/Velocity/CFD |
 | **F7** SSO Cognito & Producción AWS | Pendiente | Integración AWS Cognito (Google + Microsoft Entra ID), Terraform (Cognito, S3, RDS, ElastiCache, ECS, SES), RLS, observabilidad y deploy |

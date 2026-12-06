@@ -42,6 +42,12 @@ export function OrgShellSidebar({
       exact: true,
     },
     {
+      href: `/${currentOrg.slug}/projects`,
+      label: 'Proyectos',
+      icon: FolderKanban,
+      exact: false,
+    },
+    {
       href: `/${currentOrg.slug}/settings/members`,
       label: 'Miembros e invitaciones',
       icon: Users,
@@ -127,7 +133,7 @@ export function OrgShellSidebar({
             Rol actual: {currentOrg.role}
           </div>
           <p className="mt-1">
-            Proyectos Kanban/Scrum e Issues llegan en Fase 3.
+            Boards Kanban/Scrum, Sprints e Issues activos.
           </p>
         </div>
       </div>

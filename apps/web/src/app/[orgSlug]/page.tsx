@@ -79,8 +79,16 @@ export default async function OrgOverviewPage({
 
       <section className="flex flex-wrap gap-3">
         <Link
-          href={`/${org.slug}/settings/members`}
+          href={`/${org.slug}/projects`}
           className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+        >
+          <FolderKanban className="h-4 w-4" />
+          Ver proyectos y boards
+        </Link>
+
+        <Link
+          href={`/${org.slug}/settings/members`}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
         >
           <Users className="h-4 w-4" />
           Gestionar miembros e invitaciones

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   canAssignOrgRole,
+  canEditIssues,
   canManageOrg,
+  canManageProject,
   canManageTargetMember,
   hasMinOrgRole,
+  hasMinProjectRole,
+  resolveEffectiveProjectRole,
 } from './permissions';
 
 describe('Organization role permissions', () => {
@@ -39,5 +43,22 @@ describe('Organization role permissions', () => {
     expect(canManageTargetMember('ADMIN', 'MEMBER')).toBe(true);
     expect(canManageTargetMember('ADMIN', 'ADMIN')).toBe(false);
     expect(canManageTargetMember('ADMIN', 'OWNER')).toBe(false);
+  });
+
+  it('resolves effective project roles from org and project membership', () => {
+    expect(resolveEffectiveProjectRole('OWNER', null)).toBe('PROJECT_ADMIN');
+    expect(resolveEffectiveProjectRole('ADMIN', 'VIEWER')).toBe(
+      'PROJECT_ADMIN',
+    );
+    expect(resolveEffectiveProjectRole('MEMBER', 'PROJECT_ADMIN')).toBe(
+      'PROJECT_ADMIN',
+    );
+    expect(resolveEffectiveProjectRole('MEMBER', null)).toBe('MEMBER');
+    expect(resolveEffectiveProjectRole('GUEST', null)).toBe('VIEWER');
+    expect(hasMinProjectRole('PROJECT_ADMIN', 'MEMBER')).toBe(true);
+    expect(canManageProject('PROJECT_ADMIN')).toBe(true);
+    expect(canManageProject('MEMBER')).toBe(false);
+    expect(canEditIssues('MEMBER')).toBe(true);
+    expect(canEditIssues('VIEWER')).toBe(false);
   });
 });

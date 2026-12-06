@@ -1,4 +1,14 @@
-import type { AuthMode, OrgRole } from './enums';
+import type {
+  AuthMode,
+  IssueLinkType,
+  IssueType,
+  Methodology,
+  OrgRole,
+  Priority,
+  ProjectRole,
+  SprintState,
+  StatusCategory,
+} from './enums';
 
 export interface ServiceHealthCheck {
   readonly status: 'up' | 'down';
@@ -103,4 +113,249 @@ export interface InvitationSummary {
 export interface CreateInvitationPayload {
   readonly email: string;
   readonly role: OrgRole;
+}
+
+export interface UserRef {
+  readonly id: string;
+  readonly email: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+}
+
+export interface WorkflowStatusRecord {
+  readonly id: string;
+  readonly projectId: string;
+  readonly name: string;
+  readonly category: StatusCategory;
+  readonly position: number;
+  readonly wipLimit: number | null;
+}
+
+export interface UpdateWorkflowStatusInput {
+  readonly id?: string;
+  readonly name: string;
+  readonly category: StatusCategory;
+  readonly position: number;
+  readonly wipLimit?: number | null;
+}
+
+export interface PutProjectStatusesPayload {
+  readonly statuses: readonly UpdateWorkflowStatusInput[];
+}
+
+export interface ProjectMemberRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly email: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+  readonly role: ProjectRole;
+  readonly createdAt: string;
+}
+
+export interface UpsertProjectMemberPayload {
+  readonly role: ProjectRole;
+}
+
+export interface ProjectSummary {
+  readonly id: string;
+  readonly orgId: string;
+  readonly orgSlug: string;
+  readonly key: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly methodology: Methodology;
+  readonly issueCounter: number;
+  readonly lead: UserRef | null;
+  readonly effectiveRole: ProjectRole;
+  readonly archivedAt: string | null;
+  readonly issueCount: number;
+  readonly activeSprintId: string | null;
+  readonly activeSprintName: string | null;
+  readonly createdAt: string;
+}
+
+export interface ProjectDetail extends ProjectSummary {
+  readonly statuses: readonly WorkflowStatusRecord[];
+  readonly members: readonly ProjectMemberRecord[];
+}
+
+export interface CreateProjectPayload {
+  readonly name: string;
+  readonly key: string;
+  readonly description?: string;
+  readonly methodology?: Methodology;
+  readonly leadId?: string;
+}
+
+export interface UpdateProjectPayload {
+  readonly name?: string;
+  readonly description?: string | null;
+  readonly methodology?: Methodology;
+  readonly leadId?: string | null;
+  readonly archived?: boolean;
+}
+
+export interface SprintSummary {
+  readonly id: string;
+  readonly projectId: string;
+  readonly name: string;
+  readonly goal: string | null;
+  readonly state: SprintState;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+  readonly issueCount: number;
+  readonly completedIssueCount: number;
+  readonly totalStoryPoints: number;
+  readonly completedStoryPoints: number;
+  readonly createdAt: string;
+}
+
+export interface CreateSprintPayload {
+  readonly name: string;
+  readonly goal?: string;
+  readonly startDate?: string;
+  readonly endDate?: string;
+}
+
+export interface UpdateSprintPayload {
+  readonly name?: string;
+  readonly goal?: string | null;
+  readonly startDate?: string | null;
+  readonly endDate?: string | null;
+}
+
+export interface StartSprintPayload {
+  readonly startDate?: string;
+  readonly endDate?: string;
+  readonly goal?: string;
+}
+
+export interface CompleteSprintPayload {
+  readonly targetSprintId?: string | null;
+}
+
+export interface IssueParentRef {
+  readonly id: string;
+  readonly key: string;
+  readonly number: number;
+  readonly type: IssueType;
+  readonly title: string;
+}
+
+export interface IssueSummary {
+  readonly id: string;
+  readonly projectId: string;
+  readonly projectKey: string;
+  readonly number: number;
+  readonly key: string;
+  readonly type: IssueType;
+  readonly title: string;
+  readonly statusId: string;
+  readonly statusName: string;
+  readonly statusCategory: StatusCategory;
+  readonly priority: Priority;
+  readonly assignee: UserRef | null;
+  readonly reporter: UserRef;
+  readonly parentId: string | null;
+  readonly parent: IssueParentRef | null;
+  readonly sprintId: string | null;
+  readonly sprintName: string | null;
+  readonly storyPoints: number | null;
+  readonly dueDate: string | null;
+  readonly rank: string;
+  readonly childCount: number;
+  readonly completedChildCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly deletedAt: string | null;
+}
+
+export interface IssueLinkRecord {
+  readonly id: string;
+  readonly type: IssueLinkType;
+  readonly direction: 'OUTGOING' | 'INCOMING';
+  readonly relatedIssue: IssueParentRef & {
+    readonly statusName: string;
+    readonly statusCategory: StatusCategory;
+    readonly priority: Priority;
+  };
+  readonly createdAt: string;
+}
+
+export interface IssueHistoryEntry {
+  readonly id: string;
+  readonly issueId: string;
+  readonly actor: UserRef;
+  readonly field: string;
+  readonly fromValue: unknown;
+  readonly toValue: unknown;
+  readonly createdAt: string;
+}
+
+export interface IssueDetail extends IssueSummary {
+  readonly description: Record<string, unknown> | null;
+  readonly ancestors: readonly IssueParentRef[];
+  readonly children: readonly IssueSummary[];
+  readonly links: readonly IssueLinkRecord[];
+  readonly watchers: readonly UserRef[];
+  readonly isWatching: boolean;
+}
+
+export interface CreateIssuePayload {
+  readonly type: IssueType;
+  readonly title: string;
+  readonly description?: Record<string, unknown> | null;
+  readonly statusId?: string;
+  readonly priority?: Priority;
+  readonly assigneeId?: string | null;
+  readonly parentId?: string | null;
+  readonly sprintId?: string | null;
+  readonly storyPoints?: number | null;
+  readonly dueDate?: string | null;
+}
+
+export interface UpdateIssuePayload {
+  readonly type?: IssueType;
+  readonly title?: string;
+  readonly description?: Record<string, unknown> | null;
+  readonly statusId?: string;
+  readonly priority?: Priority;
+  readonly assigneeId?: string | null;
+  readonly parentId?: string | null;
+  readonly sprintId?: string | null;
+  readonly storyPoints?: number | null;
+  readonly dueDate?: string | null;
+}
+
+export interface MoveIssuePayload {
+  readonly statusId?: string;
+  readonly sprintId?: string | null;
+  readonly beforeRank?: string | null;
+  readonly afterRank?: string | null;
+}
+
+export interface MoveIssueResult {
+  readonly issue: IssueSummary;
+  readonly wipExceeded: boolean;
+}
+
+export interface CreateIssueLinkPayload {
+  readonly targetIssueId: string;
+  readonly type: IssueLinkType;
+}
+
+export interface BoardResponse {
+  readonly project: ProjectDetail;
+  readonly activeSprint: SprintSummary | null;
+  readonly statuses: readonly WorkflowStatusRecord[];
+  readonly issues: readonly IssueSummary[];
+  readonly epics: readonly IssueParentRef[];
+}
+
+export interface BacklogResponse {
+  readonly project: ProjectDetail;
+  readonly sprints: readonly SprintSummary[];
+  readonly sprintIssues: Readonly<Record<string, readonly IssueSummary[]>>;
+  readonly backlogIssues: readonly IssueSummary[];
 }
