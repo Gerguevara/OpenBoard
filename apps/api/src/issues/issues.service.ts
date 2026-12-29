@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   canBeChildOf,
@@ -19,8 +20,10 @@ import {
   type UserRef,
 } from '@openboard/shared';
 import { Prisma } from '../generated/prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectAccessService } from '../projects/project-access.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import type { CreateIssueLinkDto } from './dto/create-issue-link.dto';
 import type { CreateIssueDto } from './dto/create-issue.dto';
 import type { ListIssuesQueryDto } from './dto/list-issues.query';
@@ -142,6 +145,8 @@ export class IssuesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projectAccess: ProjectAccessService,
+    @Optional() private readonly realtime?: RealtimeService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async listForProject(
@@ -311,7 +316,28 @@ export class IssuesService {
       return issue.id;
     });
 
-    return this.getDetail(createdId, userId);
+    const detail = await this.getDetail(createdId, userId);
+
+    void this.realtime?.emit({
+      type: 'issue.created',
+      orgId: access.orgId,
+      projectId: access.projectId,
+      issueId: detail.id,
+      payload: { key: detail.key, title: detail.title },
+    });
+
+    if (detail.assignee && detail.assignee.id !== userId) {
+      void this.notifications?.notifyUser({
+        userId: detail.assignee.id,
+        email: detail.assignee.email,
+        type: 'ISSUE_ASSIGNED',
+        title: `Se te asignó ${detail.key}`,
+        message: `${detail.reporter.name} te asignó "${detail.title}" (${detail.key}).`,
+        link: `/${access.orgSlug}/projects/${access.projectKey}/issues/${detail.key}`,
+      });
+    }
+
+    return detail;
   }
 
   async getDetail(
@@ -689,7 +715,48 @@ export class IssuesService {
       });
     }
 
-    return this.getDetail(current.id, userId);
+    const detail = await this.getDetail(current.id, userId);
+
+    if (Object.keys(data).length > 0) {
+      void this.realtime?.emit({
+        type: 'issue.updated',
+        orgId: resolved.orgId,
+        projectId: current.projectId,
+        issueId: current.id,
+        payload: {
+          key: detail.key,
+          fields: historyEntries.map((h) => h.field),
+        },
+      });
+
+      const link = `/${resolved.orgSlug}/projects/${detail.projectKey}/issues/${detail.key}`;
+      if (
+        dto.assigneeId &&
+        dto.assigneeId !== current.assigneeId &&
+        dto.assigneeId !== userId &&
+        detail.assignee
+      ) {
+        void this.notifications?.notifyUser({
+          userId: detail.assignee.id,
+          email: detail.assignee.email,
+          type: 'ISSUE_ASSIGNED',
+          title: `Se te asignó ${detail.key}`,
+          message: `Fuiste asignado a "${detail.title}" (${detail.key}).`,
+          link,
+        });
+      }
+
+      void this.notifications?.notifyIssueWatchers({
+        issueId: current.id,
+        excludeUserId: userId,
+        type: 'ISSUE_UPDATED',
+        title: `${detail.key} actualizado`,
+        message: `"${detail.title}" tuvo cambios en: ${historyEntries.map((h) => h.field).join(', ')}.`,
+        link,
+      });
+    }
+
+    return detail;
   }
 
   async softDelete(
@@ -716,6 +783,13 @@ export class IssuesService {
           toValue: true,
         },
       });
+    });
+
+    void this.realtime?.emit({
+      type: 'issue.deleted',
+      orgId: resolved.orgId,
+      projectId: resolved.projectId,
+      issueId: resolved.id,
     });
 
     return { deleted: true };
@@ -869,6 +943,27 @@ export class IssuesService {
         issue: mapIssueToSummary(updated),
         wipExceeded,
       };
+    });
+
+    void this.realtime?.emit({
+      type: 'issue.moved',
+      orgId: resolved.orgId,
+      projectId: resolved.projectId,
+      issueId: resolved.id,
+      payload: {
+        key: result.issue.key,
+        statusId: result.issue.statusId,
+        statusName: result.issue.statusName,
+      },
+    });
+
+    void this.notifications?.notifyIssueWatchers({
+      issueId: resolved.id,
+      excludeUserId: userId,
+      type: 'ISSUE_MOVED',
+      title: `${result.issue.key} movido a ${result.issue.statusName}`,
+      message: `"${result.issue.title}" ahora está en "${result.issue.statusName}".`,
+      link: `/${resolved.orgSlug}/projects/${result.issue.projectKey}/issues/${result.issue.key}`,
     });
 
     return result;
@@ -1096,7 +1191,7 @@ export class IssuesService {
     userId: string,
     minRole: ProjectRole,
     options?: { allowArchived?: boolean; projectId?: string },
-  ): Promise<{ id: string; projectId: string; orgId: string }> {
+  ): Promise<{ id: string; projectId: string; orgId: string; orgSlug: string }> {
     let issue: { id: string; projectId: string } | null = null;
 
     if (UUID_REGEX.test(issueRef)) {
@@ -1149,6 +1244,7 @@ export class IssuesService {
       id: issue.id,
       projectId: access.projectId,
       orgId: access.orgId,
+      orgSlug: access.orgSlug,
     };
   }
 

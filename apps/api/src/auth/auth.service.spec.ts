@@ -57,6 +57,11 @@ function buildAuthService(overrides?: Partial<EnvConfig>) {
     S3_ACCESS_KEY_ID: 'minio',
     S3_SECRET_ACCESS_KEY: 'minio_secret',
     S3_FORCE_PATH_STYLE: true,
+    SMTP_HOST: 'localhost',
+    SMTP_PORT: 1025,
+    SMTP_SECURE: false,
+    MAIL_FROM: 'noreply@openboard.local',
+    COGNITO_REGION: 'us-east-1',
     ...overrides,
   };
 

@@ -27,17 +27,21 @@ export default async function HomePage() {
     <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
       <header className="space-y-2">
         <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
-          Fase 2 · Organizaciones, Permisos e Invitaciones
+          OpenBoard Enterprise · Kanban, Scrum, JQL, Reportes &amp; SSO Cognito
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-white">
           OpenBoard
         </h1>
         <p className="text-slate-400">
-          NestJS 12 API + Next.js 16 Server Actions, PostgreSQL/Prisma 7, Redis, RustFS (S3) y tipado estricto sin <code>any</code>.
+          NestJS 12 API + Next.js 16 Server Actions, PostgreSQL/Prisma 7, Redis Pub/Sub, JQL-lite, Reportes y AWS Cognito OIDC sin <code>any</code>.
         </p>
       </header>
 
-      <DevAuthPanel currentUser={currentUser} devUsers={devUsers} />
+      <DevAuthPanel
+        currentUser={currentUser}
+        devUsers={devUsers}
+        authMode={health?.authMode ?? 'dev'}
+      />
 
       {currentUser && (
         <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-6">

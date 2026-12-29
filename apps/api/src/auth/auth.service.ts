@@ -34,6 +34,10 @@ export class AuthService {
     return this.config.get('AUTH_MODE', { infer: true });
   }
 
+  getWebUrl(): string {
+    return this.config.get('WEB_URL', { infer: true });
+  }
+
   getCookieName(): string {
     return this.config.get('AUTH_COOKIE_NAME', { infer: true });
   }
@@ -88,6 +92,111 @@ export class AuthService {
     const sessionUser = this.toSessionUser(user);
     const token = this.signSessionToken(user.id);
     return { user: sessionUser, token };
+  }
+
+  async provisionExternalUser(params: {
+    readonly externalSub: string;
+    readonly email: string;
+    readonly emailVerified: boolean;
+    readonly name: string;
+    readonly avatarUrl: string | null;
+  }): Promise<{ user: SessionUser; token: string }> {
+    const normalizedEmail = params.email.trim().toLowerCase();
+    const emailDomain = normalizedEmail.split('@')[1] ?? '';
+
+    const userId = await this.prisma.$transaction(async (tx) => {
+      const existingBySub = await tx.user.findUnique({
+        where: { externalSub: params.externalSub },
+        select: { id: true },
+      });
+
+      let targetUserId: string;
+      if (existingBySub) {
+        const updated = await tx.user.update({
+          where: { id: existingBySub.id },
+          data: {
+            email: normalizedEmail,
+            name: params.name.trim(),
+            ...(params.avatarUrl ? { avatarUrl: params.avatarUrl } : {}),
+          },
+          select: { id: true },
+        });
+        targetUserId = updated.id;
+      } else {
+        const existingByEmail = await tx.user.findUnique({
+          where: { email: normalizedEmail },
+          select: { id: true },
+        });
+
+        if (existingByEmail) {
+          const linked = await tx.user.update({
+            where: { id: existingByEmail.id },
+            data: {
+              externalSub: params.externalSub,
+              name: params.name.trim(),
+              ...(params.avatarUrl ? { avatarUrl: params.avatarUrl } : {}),
+            },
+            select: { id: true },
+          });
+          targetUserId = linked.id;
+        } else {
+          const created = await tx.user.create({
+            data: {
+              externalSub: params.externalSub,
+              email: normalizedEmail,
+              name: params.name.trim(),
+              avatarUrl: params.avatarUrl,
+            },
+            select: { id: true },
+          });
+          targetUserId = created.id;
+        }
+      }
+
+      if (params.emailVerified && emailDomain.length > 0) {
+        const matchingOrgs = await tx.organization.findMany({
+          where: {
+            allowedDomains: {
+              has: emailDomain,
+            },
+          },
+          select: { id: true },
+        });
+
+        for (const org of matchingOrgs) {
+          await tx.orgMembership.upsert({
+            where: {
+              orgId_userId: {
+                orgId: org.id,
+                userId: targetUserId,
+              },
+            },
+            update: {},
+            create: {
+              orgId: org.id,
+              userId: targetUserId,
+              role: 'MEMBER',
+            },
+          });
+        }
+      }
+
+      return targetUserId;
+    });
+
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: {
+        orgMemberships: {
+          include: { org: true },
+        },
+      },
+    });
+
+    return {
+      user: this.toSessionUser(user),
+      token: this.signSessionToken(user.id),
+    };
   }
 
   async getSessionUserFromToken(token: string | undefined): Promise<SessionUser> {

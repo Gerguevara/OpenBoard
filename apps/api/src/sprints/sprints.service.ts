@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type {
   BacklogResponse,
@@ -17,6 +18,7 @@ import { mapIssueToSummary } from '../issues/issues.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectAccessService } from '../projects/project-access.service';
 import { ProjectsService } from '../projects/projects.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import type { CompleteSprintDto } from './dto/complete-sprint.dto';
 import type { CreateSprintDto } from './dto/create-sprint.dto';
 import type { StartSprintDto } from './dto/start-sprint.dto';
@@ -105,6 +107,7 @@ export class SprintsService {
     private readonly prisma: PrismaService,
     private readonly projectAccess: ProjectAccessService,
     private readonly projectsService: ProjectsService,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
   async getBoard(projectId: string, userId: string): Promise<BoardResponse> {
@@ -423,7 +426,13 @@ export class SprintsService {
       });
     });
 
-    return toSprintSummary(started);
+    const summary = toSprintSummary(started);
+    void this.realtime?.emit({
+      type: 'sprint.started',
+      projectId: sprint.projectId,
+      payload: { sprintId: summary.id, name: summary.name },
+    });
+    return summary;
   }
 
   async complete(
@@ -526,7 +535,13 @@ export class SprintsService {
       });
     });
 
-    return toSprintSummary(completed);
+    const summary = toSprintSummary(completed);
+    void this.realtime?.emit({
+      type: 'sprint.completed',
+      projectId: sprint.projectId,
+      payload: { sprintId: summary.id, name: summary.name },
+    });
+    return summary;
   }
 
   private async loadProjectEpics(

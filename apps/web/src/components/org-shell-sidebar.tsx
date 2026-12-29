@@ -8,26 +8,31 @@ import {
   FolderKanban,
   Home,
   LogOut,
+  Search,
   Settings,
   Users,
 } from 'lucide-react';
 import {
   canManageOrg,
+  type NotificationsListResponse,
   type OrganizationSummary,
   type SessionUser,
 } from '@openboard/shared';
 import { logoutAction } from '@/actions/auth.actions';
+import { NotificationBell } from './notification-bell';
 
 interface OrgShellSidebarProps {
   readonly currentOrg: OrganizationSummary;
   readonly organizations: readonly OrganizationSummary[];
   readonly currentUser: SessionUser;
+  readonly initialNotifications: NotificationsListResponse;
 }
 
 export function OrgShellSidebar({
   currentOrg,
   organizations,
   currentUser,
+  initialNotifications,
 }: OrgShellSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -45,6 +50,12 @@ export function OrgShellSidebar({
       href: `/${currentOrg.slug}/projects`,
       label: 'Proyectos',
       icon: FolderKanban,
+      exact: false,
+    },
+    {
+      href: `/${currentOrg.slug}/search`,
+      label: 'Búsqueda JQL',
+      icon: Search,
       exact: false,
     },
     {
@@ -76,13 +87,16 @@ export function OrgShellSidebar({
     <aside className="flex w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-900/80 p-4">
       <div className="space-y-6">
         <div className="space-y-2">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-400 hover:text-indigo-300"
-          >
-            <FolderKanban className="h-4 w-4" />
-            OpenBoard
-          </Link>
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-400 hover:text-indigo-300"
+            >
+              <FolderKanban className="h-4 w-4" />
+              OpenBoard
+            </Link>
+            <NotificationBell initialNotifications={initialNotifications} />
+          </div>
 
           <label className="block space-y-1">
             <span className="text-[11px] uppercase tracking-wider text-slate-500">

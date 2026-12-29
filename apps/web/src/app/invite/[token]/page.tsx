@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type {
+  CognitoProviderInfo,
   DevUsersResponse,
   InvitationSummary,
   SessionUser,
@@ -15,12 +16,13 @@ interface InvitePageProps {
 export default async function InvitePage({ params }: InvitePageProps) {
   const { token } = await params;
 
-  const [invRes, meRes, devUsersRes] = await Promise.all([
+  const [invRes, meRes, devUsersRes, providersRes] = await Promise.all([
     serverApiFetch<InvitationSummary>(
       `/invitations/${encodeURIComponent(token)}`,
     ),
     serverApiFetch<SessionUser>('/auth/me'),
     serverApiFetch<DevUsersResponse>('/auth/dev/users'),
+    serverApiFetch<CognitoProviderInfo>('/auth/providers'),
   ]);
 
   if (!invRes.ok || !invRes.data) {
@@ -93,7 +95,16 @@ export default async function InvitePage({ params }: InvitePageProps) {
       </section>
 
       {!emailMatches && !isAccepted && !isExpired && (
-        <DevAuthPanel currentUser={currentUser} devUsers={devUsers} />
+        <DevAuthPanel
+          currentUser={currentUser}
+          devUsers={devUsers}
+          authMode={
+            providersRes.ok && providersRes.data
+              ? providersRes.data.authMode
+              : 'dev'
+          }
+          redirectTo={`/invite/${encodeURIComponent(token)}`}
+        />
       )}
     </main>
   );

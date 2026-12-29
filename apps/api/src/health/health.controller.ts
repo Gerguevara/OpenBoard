@@ -35,6 +35,27 @@ export class HealthController {
     };
   }
 
+  @Get('metrics')
+  @ApiOkResponse({ description: 'Runtime process and memory metrics for observability' })
+  metrics(): {
+    uptimeSeconds: number;
+    memoryRssBytes: number;
+    memoryHeapUsedBytes: number;
+    nodeVersion: string;
+    authMode: string;
+    timestamp: string;
+  } {
+    const mem = process.memoryUsage();
+    return {
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryRssBytes: mem.rss,
+      memoryHeapUsedBytes: mem.heapUsed,
+      nodeVersion: process.version,
+      authMode: this.config.get('AUTH_MODE', { infer: true }),
+      timestamp: new Date().toISOString(),
+    };
+  }
+
   private async checkDatabase(): Promise<ServiceHealthCheck> {
     try {
       await this.prisma.$queryRaw`SELECT 1`;

@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ExternalLink,
   Plus,
+  Radio,
   Search,
   User,
   X,
@@ -32,6 +33,7 @@ import {
 import { CreateIssueForm } from './create-issue-form';
 import { ISSUE_TYPE_STYLES, PRIORITY_STYLES } from './issue-badges';
 import { IssueDetailView } from './issue-detail-view';
+import { useRealtimeStream } from './use-realtime-stream';
 
 type SwimlaneMode = 'none' | 'assignee' | 'epic' | 'priority';
 
@@ -69,6 +71,18 @@ export function ProjectBoard({
     history: IssueHistoryEntry[];
   } | null>(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
+
+  const { connected: liveConnected } = useRealtimeStream({
+    projectId: board.project.id,
+    onEvent: (event) => {
+      if (
+        event.type.startsWith('issue.') ||
+        event.type.startsWith('sprint.')
+      ) {
+        router.refresh();
+      }
+    },
+  });
 
   const canEdit =
     canEditIssues(board.project.effectiveRole) &&
@@ -271,6 +285,22 @@ export function ProjectBoard({
             <option value="epic">Swimlanes: Epic / Padre</option>
             <option value="priority">Swimlanes: Prioridad</option>
           </select>
+
+          <span
+            title={
+              liveConnected
+                ? 'Conectado a actualizaciones en tiempo real (Redis Pub/Sub + SSE)'
+                : 'Stream en espera'
+            }
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium ${
+              liveConnected
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                : 'border-slate-700 bg-slate-950 text-slate-500'
+            }`}
+          >
+            <Radio className="h-3 w-3" />
+            {liveConnected ? 'En vivo' : 'Offline'}
+          </span>
         </div>
 
         {canEdit && (

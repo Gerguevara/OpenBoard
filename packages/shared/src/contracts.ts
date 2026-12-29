@@ -359,3 +359,131 @@ export interface BacklogResponse {
   readonly sprintIssues: Readonly<Record<string, readonly IssueSummary[]>>;
   readonly backlogIssues: readonly IssueSummary[];
 }
+
+export type RealtimeEventType =
+  | 'issue.created'
+  | 'issue.updated'
+  | 'issue.moved'
+  | 'issue.deleted'
+  | 'sprint.started'
+  | 'sprint.completed'
+  | 'notification.new';
+
+export interface RealtimeEventMessage {
+  readonly id: string;
+  readonly type: RealtimeEventType;
+  readonly orgId?: string;
+  readonly projectId?: string;
+  readonly issueId?: string;
+  readonly userId?: string;
+  readonly payload: Record<string, unknown>;
+  readonly timestamp: string;
+}
+
+export interface NotificationRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly type: string;
+  readonly payload: Record<string, unknown>;
+  readonly readAt: string | null;
+  readonly createdAt: string;
+}
+
+export interface NotificationsListResponse {
+  readonly unreadCount: number;
+  readonly items: readonly NotificationRecord[];
+}
+
+export interface MarkNotificationsReadPayload {
+  readonly ids?: readonly string[];
+  readonly all?: boolean;
+}
+
+export interface SearchIssuesPayload {
+  readonly orgSlug: string;
+  readonly jql?: string;
+  readonly text?: string;
+  readonly limit?: number;
+}
+
+export interface SearchIssuesResponse {
+  readonly items: readonly IssueSummary[];
+  readonly total: number;
+  readonly parsedJql: string | null;
+}
+
+export interface SavedFilterRecord {
+  readonly id: string;
+  readonly orgId: string;
+  readonly owner: UserRef;
+  readonly name: string;
+  readonly jql: string;
+  readonly isShared: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CreateSavedFilterPayload {
+  readonly name: string;
+  readonly jql: string;
+  readonly isShared?: boolean;
+}
+
+export interface BurndownDataPoint {
+  readonly date: string;
+  readonly remainingPoints: number;
+  readonly idealPoints: number;
+  readonly remainingIssues: number;
+}
+
+export interface SprintBurndownReport {
+  readonly sprint: SprintSummary;
+  readonly points: readonly BurndownDataPoint[];
+}
+
+export interface VelocitySprintBar {
+  readonly sprintId: string;
+  readonly sprintName: string;
+  readonly state: SprintState;
+  readonly committedPoints: number;
+  readonly completedPoints: number;
+  readonly committedIssues: number;
+  readonly completedIssues: number;
+}
+
+export interface ProjectVelocityReport {
+  readonly projectId: string;
+  readonly averageVelocity: number;
+  readonly sprints: readonly VelocitySprintBar[];
+}
+
+export interface CfdDataPoint {
+  readonly date: string;
+  readonly todo: number;
+  readonly inProgress: number;
+  readonly done: number;
+}
+
+export interface ProjectCfdReport {
+  readonly projectId: string;
+  readonly days: number;
+  readonly points: readonly CfdDataPoint[];
+}
+
+export interface HierarchyProgressItem {
+  readonly id: string;
+  readonly key: string;
+  readonly type: IssueType;
+  readonly title: string;
+  readonly totalChildren: number;
+  readonly completedChildren: number;
+  readonly completionPct: number;
+  readonly totalPoints: number;
+  readonly completedPoints: number;
+}
+
+export interface CognitoProviderInfo {
+  readonly authMode: AuthMode;
+  readonly cognitoConfigured: boolean;
+  readonly providers: readonly ('Google' | 'Microsoft' | 'Cognito')[];
+}

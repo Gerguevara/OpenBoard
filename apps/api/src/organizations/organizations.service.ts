@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   canAssignOrgRole,
@@ -16,6 +17,7 @@ import {
   type SessionUser,
 } from '@openboard/shared';
 import type { OrgContext } from '../common/types/authenticated-request';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateInvitationDto } from './dto/create-invitation.dto';
 import type { CreateOrganizationDto } from './dto/create-organization.dto';
@@ -51,7 +53,10 @@ function isPrismaUniqueConstraintError(error: unknown): boolean {
 
 @Injectable()
 export class OrganizationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationsService,
+  ) {}
 
   async listForUser(userId: string): Promise<OrganizationSummary[]> {
     const memberships = await this.prisma.orgMembership.findMany({
@@ -421,7 +426,13 @@ export class OrganizationsService {
       },
     });
 
-    return this.toInvitationSummary(created);
+    const summary = this.toInvitationSummary(created);
+    void this.notifications?.sendDirectEmail({
+      to: email,
+      subject: `[OpenBoard] Invitación a ${orgContext.orgName}`,
+      text: `Has sido invitado a unirte a "${orgContext.orgName}" con el rol ${dto.role}.\nAcepta tu invitación en: /invite/${summary.token}`,
+    });
+    return summary;
   }
 
   async revokeInvitation(

@@ -2,7 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Archive, Kanban, ListChecks, ListTree, Settings } from 'lucide-react';
+import {
+  Archive,
+  BarChart3,
+  Kanban,
+  ListChecks,
+  ListTree,
+  Settings,
+} from 'lucide-react';
 import { canManageProject, type ProjectDetail } from '@openboard/shared';
 
 interface ProjectHeaderNavProps {
@@ -27,6 +34,12 @@ export function ProjectHeaderNav({ orgSlug, project }: ProjectHeaderNavProps) {
       href: `${basePath}/issues`,
       label: 'Issues',
       icon: ListTree,
+      exact: false,
+    },
+    {
+      href: `${basePath}/reports`,
+      label: 'Reportes',
+      icon: BarChart3,
       exact: false,
     },
     ...(isAdmin

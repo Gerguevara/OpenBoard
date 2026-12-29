@@ -26,6 +26,21 @@ export const envSchema = z.object({
     .string()
     .default('true')
     .transform((v) => v === 'true'),
+  SMTP_HOST: z.string().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_SECURE: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true'),
+  MAIL_FROM: z.string().min(3).default('noreply@openboard.local'),
+  COGNITO_DOMAIN: z.string().url().optional(),
+  COGNITO_REGION: z.string().min(2).default('us-east-1'),
+  COGNITO_USER_POOL_ID: z.string().optional(),
+  COGNITO_CLIENT_ID: z.string().optional(),
+  COGNITO_CLIENT_SECRET: z.string().optional(),
+  COGNITO_REDIRECT_URI: z.string().url().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
