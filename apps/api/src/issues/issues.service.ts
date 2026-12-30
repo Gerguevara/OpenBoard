@@ -9,12 +9,14 @@ import {
   canBeChildOf,
   initialRank,
   rankBetween,
+  type AttachmentRecord,
   type IssueDetail,
   type IssueHistoryEntry,
   type IssueLinkRecord,
   type IssueParentRef,
   type IssueSummary,
   type IssueType,
+  type LinkedPageRef,
   type MoveIssueResult,
   type ProjectRole,
   type UserRef,
@@ -41,7 +43,7 @@ const USER_SELECT = {
   avatarUrl: true,
 } as const;
 
-const ISSUE_SUMMARY_INCLUDE = {
+export const ISSUE_SUMMARY_INCLUDE = {
   project: { select: { id: true, key: true } },
   status: { select: { id: true, name: true, category: true } },
   assignee: { select: USER_SELECT },
@@ -392,15 +394,41 @@ export class IssuesService {
           include: { user: { select: USER_SELECT } },
           orderBy: { createdAt: 'asc' },
         },
+        linkedPages: {
+          include: {
+            page: {
+              select: {
+                id: true,
+                projectId: true,
+                title: true,
+                slug: true,
+                updatedAt: true,
+                deletedAt: true,
+              },
+            },
+          },
+        },
       },
     });
 
-    const [ancestors, children] = await Promise.all([
+    const [ancestors, children, rawAttachments] = await Promise.all([
       this.loadAncestors(issue.parentId),
       this.prisma.issue.findMany({
         where: { parentId: issue.id, deletedAt: null },
         include: ISSUE_SUMMARY_INCLUDE,
         orderBy: [{ rank: 'asc' }, { createdAt: 'asc' }],
+      }),
+      this.prisma.attachment.findMany({
+        where: {
+          entityType: 'ISSUE',
+          entityId: issue.id,
+          status: 'READY',
+          deletedAt: null,
+        },
+        include: {
+          uploadedBy: { select: USER_SELECT },
+        },
+        orderBy: { createdAt: 'asc' },
       }),
     ]);
 
@@ -445,6 +473,29 @@ export class IssuesService {
 
     const watchers: UserRef[] = issue.watchers.map((w) => w.user);
 
+    const attachments: AttachmentRecord[] = rawAttachments.map((att) => ({
+      id: att.id,
+      orgId: att.orgId,
+      entityType: att.entityType,
+      entityId: att.entityId,
+      fileName: att.fileName,
+      mimeType: att.mimeType,
+      size: att.size,
+      status: att.status,
+      uploadedBy: att.uploadedBy,
+      createdAt: att.createdAt.toISOString(),
+    }));
+
+    const linkedPages: LinkedPageRef[] = issue.linkedPages
+      .filter((lp) => lp.page.deletedAt === null)
+      .map((lp) => ({
+        id: lp.page.id,
+        projectId: lp.page.projectId,
+        title: lp.page.title,
+        slug: lp.page.slug,
+        updatedAt: lp.page.updatedAt.toISOString(),
+      }));
+
     return {
       ...mapIssueToSummary(issue),
       description: isPlainObject(issue.description) ? issue.description : null,
@@ -453,6 +504,8 @@ export class IssuesService {
       links,
       watchers,
       isWatching: watchers.some((w) => w.id === userId),
+      attachments,
+      linkedPages,
     };
   }
 
@@ -1186,12 +1239,19 @@ export class IssuesService {
     return { watching: false };
   }
 
-  private async resolveIssue(
+  async resolveIssue(
     issueRef: string,
     userId: string,
     minRole: ProjectRole,
     options?: { allowArchived?: boolean; projectId?: string },
-  ): Promise<{ id: string; projectId: string; orgId: string; orgSlug: string }> {
+  ): Promise<{
+    id: string;
+    projectId: string;
+    projectKey: string;
+    orgId: string;
+    orgSlug: string;
+    effectiveRole: ProjectRole;
+  }> {
     let issue: { id: string; projectId: string } | null = null;
 
     if (UUID_REGEX.test(issueRef)) {
@@ -1243,8 +1303,10 @@ export class IssuesService {
     return {
       id: issue.id,
       projectId: access.projectId,
+      projectKey: access.projectKey,
       orgId: access.orgId,
       orgSlug: access.orgSlug,
+      effectiveRole: access.effectiveRole,
     };
   }
 

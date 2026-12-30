@@ -1,4 +1,6 @@
 import type {
+  AttachmentEntity,
+  AttachmentStatus,
   AuthMode,
   IssueLinkType,
   IssueType,
@@ -293,6 +295,49 @@ export interface IssueHistoryEntry {
   readonly createdAt: string;
 }
 
+export interface AttachmentRecord {
+  readonly id: string;
+  readonly orgId: string;
+  readonly entityType: AttachmentEntity;
+  readonly entityId: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly size: number;
+  readonly status: AttachmentStatus;
+  readonly uploadedBy: UserRef;
+  readonly createdAt: string;
+}
+
+export interface PresignAttachmentPayload {
+  readonly entityType: AttachmentEntity;
+  readonly entityId: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly size: number;
+}
+
+export interface PresignAttachmentResponse {
+  readonly attachment: AttachmentRecord;
+  readonly uploadUrl: string;
+  readonly method: 'PUT';
+  readonly headers: Readonly<Record<string, string>>;
+  readonly expiresInSeconds: number;
+}
+
+export interface AttachmentDownloadResponse {
+  readonly attachment: AttachmentRecord;
+  readonly downloadUrl: string;
+  readonly expiresInSeconds: number;
+}
+
+export interface LinkedPageRef {
+  readonly id: string;
+  readonly projectId: string;
+  readonly title: string;
+  readonly slug: string;
+  readonly updatedAt: string;
+}
+
 export interface IssueDetail extends IssueSummary {
   readonly description: Record<string, unknown> | null;
   readonly ancestors: readonly IssueParentRef[];
@@ -300,6 +345,8 @@ export interface IssueDetail extends IssueSummary {
   readonly links: readonly IssueLinkRecord[];
   readonly watchers: readonly UserRef[];
   readonly isWatching: boolean;
+  readonly attachments: readonly AttachmentRecord[];
+  readonly linkedPages: readonly LinkedPageRef[];
 }
 
 export interface CreateIssuePayload {
@@ -360,11 +407,81 @@ export interface BacklogResponse {
   readonly backlogIssues: readonly IssueSummary[];
 }
 
+export interface CommentRecord {
+  readonly id: string;
+  readonly issueId: string;
+  readonly author: UserRef;
+  readonly body: Record<string, unknown>;
+  readonly mentionedUserIds: readonly string[];
+  readonly attachments: readonly AttachmentRecord[];
+  readonly editedAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CreateCommentPayload {
+  readonly body: Record<string, unknown>;
+}
+
+export interface UpdateCommentPayload {
+  readonly body: Record<string, unknown>;
+}
+
+export interface PageSummary {
+  readonly id: string;
+  readonly projectId: string;
+  readonly parentId: string | null;
+  readonly title: string;
+  readonly slug: string;
+  readonly author: UserRef;
+  readonly versionCount: number;
+  readonly linkedIssueCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface PageDetail extends PageSummary {
+  readonly content: Record<string, unknown> | null;
+  readonly currentVersion: number;
+  readonly linkedIssues: readonly IssueSummary[];
+  readonly attachments: readonly AttachmentRecord[];
+}
+
+export interface PageVersionRecord {
+  readonly id: string;
+  readonly pageId: string;
+  readonly version: number;
+  readonly title: string;
+  readonly content: Record<string, unknown> | null;
+  readonly author: UserRef;
+  readonly createdAt: string;
+}
+
+export interface CreatePagePayload {
+  readonly title: string;
+  readonly slug?: string;
+  readonly parentId?: string | null;
+  readonly content?: Record<string, unknown> | null;
+}
+
+export interface UpdatePagePayload {
+  readonly title?: string;
+  readonly parentId?: string | null;
+  readonly content?: Record<string, unknown> | null;
+}
+
+export interface LinkPageIssuePayload {
+  readonly issueId: string;
+}
+
 export type RealtimeEventType =
   | 'issue.created'
   | 'issue.updated'
   | 'issue.moved'
   | 'issue.deleted'
+  | 'comment.created'
+  | 'comment.updated'
+  | 'comment.deleted'
   | 'sprint.started'
   | 'sprint.completed'
   | 'notification.new';

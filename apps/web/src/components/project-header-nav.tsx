@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Archive,
   BarChart3,
+  BookOpen,
   Kanban,
   ListChecks,
   ListTree,
@@ -34,6 +35,12 @@ export function ProjectHeaderNav({ orgSlug, project }: ProjectHeaderNavProps) {
       href: `${basePath}/issues`,
       label: 'Issues',
       icon: ListTree,
+      exact: false,
+    },
+    {
+      href: `${basePath}/pages`,
+      label: 'Pages',
+      icon: BookOpen,
       exact: false,
     },
     {

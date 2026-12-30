@@ -79,6 +79,7 @@ services:
       /bin/sh -c "
       aws --endpoint-url http://s3:9000 s3api head-bucket --bucket ${S3_BUCKET:-openboard-attachments} 2>/dev/null
       || aws --endpoint-url http://s3:9000 s3api create-bucket --bucket ${S3_BUCKET:-openboard-attachments};
+      aws --endpoint-url http://s3:9000 s3api put-bucket-cors --bucket ${S3_BUCKET:-openboard-attachments} --cors-configuration '{\"CORSRules\":[{\"AllowedHeaders\":[\"*\"],\"AllowedMethods\":[\"GET\",\"PUT\",\"HEAD\"],\"AllowedOrigins\":[\"*\"],\"ExposeHeaders\":[\"ETag\"],\"MaxAgeSeconds\":3000}]}' 2>/dev/null || true;
       echo 'Bucket ${S3_BUCKET:-openboard-attachments} ready';
       "
     restart: "no"

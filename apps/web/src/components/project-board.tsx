@@ -17,19 +17,23 @@ import {
   ISSUE_TYPES,
   PRIORITIES,
   type BoardResponse,
+  type CommentRecord,
   type IssueDetail,
   type IssueHistoryEntry,
   type IssueSummary,
   type IssueType,
   type OrgMemberRecord,
+  type PageSummary,
   type Priority,
   type SprintSummary,
 } from '@openboard/shared';
+import { listIssueCommentsAction } from '@/actions/comments.actions';
 import {
   getIssueDetailAction,
   getIssueHistoryAction,
   moveIssueAction,
 } from '@/actions/issues.actions';
+import { listProjectPagesAction } from '@/actions/pages.actions';
 import { CreateIssueForm } from './create-issue-form';
 import { ISSUE_TYPE_STYLES, PRIORITY_STYLES } from './issue-badges';
 import { IssueDetailView } from './issue-detail-view';
@@ -69,6 +73,8 @@ export function ProjectBoard({
   const [drawerData, setDrawerData] = useState<{
     issue: IssueDetail;
     history: IssueHistoryEntry[];
+    comments: CommentRecord[];
+    projectPages: PageSummary[];
   } | null>(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
 
@@ -157,9 +163,11 @@ export function ProjectBoard({
   const openDrawer = async (issueKey: string) => {
     setDrawerLoading(true);
     setError(null);
-    const [detailRes, historyRes] = await Promise.all([
+    const [detailRes, historyRes, commentsRes, pagesRes] = await Promise.all([
       getIssueDetailAction(issueKey, board.project.id),
       getIssueHistoryAction(issueKey, board.project.id),
+      listIssueCommentsAction(issueKey, board.project.id),
+      listProjectPagesAction(board.project.id),
     ]);
     setDrawerLoading(false);
 
@@ -171,6 +179,8 @@ export function ProjectBoard({
     setDrawerData({
       issue: detailRes.data,
       history: historyRes.ok ? historyRes.data : [],
+      comments: commentsRes.ok ? commentsRes.data : [],
+      projectPages: pagesRes.ok ? pagesRes.data : [],
     });
   };
 
@@ -552,9 +562,12 @@ export function ProjectBoard({
                   project={board.project}
                   issue={drawerData.issue}
                   history={drawerData.history}
+                  comments={drawerData.comments}
+                  projectPages={drawerData.projectPages}
                   members={members}
                   sprints={sprints}
                   projectIssues={board.issues}
+                  currentUserId={currentUserId}
                   onUpdated={(updated) => {
                     setDrawerData((prev) =>
                       prev ? { ...prev, issue: updated } : null,

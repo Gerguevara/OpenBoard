@@ -42,3 +42,26 @@ CREATE POLICY issue_tenant_isolation ON "Issue"
         AND p."orgId" = current_tenant_org_id()
     )
   );
+
+ALTER TABLE "Comment" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS comment_tenant_isolation ON "Comment";
+CREATE POLICY comment_tenant_isolation ON "Comment"
+  USING (
+    is_rls_bypassed() OR EXISTS (
+      SELECT 1 FROM "Issue" i
+      JOIN "Project" p ON p.id = i."projectId"
+      WHERE i.id = "Comment"."issueId"
+        AND p."orgId" = current_tenant_org_id()
+    )
+  );
+
+ALTER TABLE "Page" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS page_tenant_isolation ON "Page";
+CREATE POLICY page_tenant_isolation ON "Page"
+  USING (
+    is_rls_bypassed() OR EXISTS (
+      SELECT 1 FROM "Project" p
+      WHERE p.id = "Page"."projectId"
+        AND p."orgId" = current_tenant_org_id()
+    )
+  );

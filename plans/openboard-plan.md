@@ -36,9 +36,9 @@ Construir **OpenBoard**, un clon de Jira con:
 - **Fase 2 (Auth Guards, Organizaciones, Membresías, Invitaciones y Workspace Shell): COMPLETADA y verificada**
 - **Fase 3 (Proyectos Kanban/Scrum, Estados, CRUD de Issues con jerarquía, keys secuenciales, links, watchers e `IssueHistory`): COMPLETADA y verificada**
 - **Fase 4 (Board Kanban/Scrum con drag & drop, WIP limits, swimlanes, Backlog LexoRank y ciclo de vida de Sprints): COMPLETADA y verificada**
+- **Fase 5 (Comentarios con `@menciones`, Attachments S3/MinIO con presigned URLs AWS SigV4 y Documentación Pages con versionado y vínculos N:M a issues): COMPLETADA y verificada**
 - **Fase 6 (Tiempo real SSE + Redis Pub/Sub, Notificaciones in-app + email SMTP/Mailpit, Búsqueda JQL-lite + Filtros guardados y Reportes Burndown/Velocity/CFD): COMPLETADA y verificada**
 - **Fase 7 (SSO AWS Cognito OIDC Google + Microsoft Entra ID + JIT + auto-join, Observabilidad, RLS, Dockerfiles y Terraform AWS): COMPLETADA y verificada**
-- **Pendiente únicamente:** **Fase 5** (Comentarios con `@menciones`, Attachments S3/MinIO con presigned URLs y Documentación Pages con versionado).
 
 ---
 
@@ -276,7 +276,7 @@ GET    /sprints/:id/reports/burndown               GET /projects/:id/reports/vel
 | **F2** Auth Guards & Orgs | **Completada** | `SessionGuard`, `@CurrentUser()`, `OrgScopeGuard`, `@RequireOrgRole()`, políticas de permisos por rol, CRUD de organizaciones, miembros e invitaciones (`/invite/[token]`), selector de org en Next.js |
 | **F3** Proyectos, Issues e Historial | **Completada** | CRUD de proyectos (Kanban/Scrum), estados, CRUD de issues con validación de jerarquía, keys secuenciales (`OB-123`), links, watchers, **historial transaccional (`IssueHistory`)** y vista detallada |
 | **F4** Kanban & Scrum | **Completada** | Board Kanban/Scrum con drag & drop, WIP limits, swimlanes, backlog priorizado (LexoRank), sprints (crear, iniciar, completar) |
-| **F5** Comentarios, S3 & Pages | Pendiente | Comentarios con `@menciones`, subida/descarga S3/MinIO con presigned URLs, wiki de Pages con versionado y vínculo N:M a issues |
+| **F5** Comentarios, S3 & Pages | **Completada** | Comentarios con `@menciones`, subida/descarga S3/MinIO con presigned URLs AWS SigV4, wiki de Pages con versionado y vínculo N:M a issues |
 | **F6** Tiempo real, Notificaciones, JQL & Reportes | **Completada** | Stream SSE + Redis Pub/Sub, cola Redis + notificaciones in-app y email (Mailpit/SMTP), parser JQL-lite + filtros guardados, reportes Burndown/Velocity/CFD |
 | **F7** SSO Cognito & Producción AWS | **Completada** | Integración AWS Cognito OIDC + PKCE (Google + Microsoft Entra ID + JIT + auto-join), Dockerfiles, Terraform (Cognito, S3, RDS, ElastiCache, ECS, SES), RLS y observabilidad |
 
